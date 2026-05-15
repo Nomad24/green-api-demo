@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>GREEN-API Demo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #1a1d1e;
+      --surface: #24292e;
+      --border: #3a4048;
+      --border-bright: #4a5560;
+      --green: #25d366;
+      --green-dim: #1a9a49;
+      --green-glow: rgba(37,211,102,0.15);
+      --text: #e6edf3;
+      --text-dim: #8b949e;
+      --text-muted: #6e7681;
+      --input-bg: #1f2428;
+      --radius: 6px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Syne', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── Header ── */
+    header {
+      padding: 20px 32px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .logo-icon {
+      width: 32px; height: 32px;
+      background: var(--green);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .logo-icon svg { width: 18px; height: 18px; fill: #000; }
+
+    .logo-text {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      color: var(--text);
+    }
+
+    .logo-text span { color: var(--green); }
+
+    .status-pill {
+      margin-left: auto;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: 20px;
+      border: 1px solid var(--border-bright);
+      color: var(--text-dim);
+      background: var(--surface);
+    }
+
+    /* ── Layout ── */
+    .workspace {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      gap: 0;
+    }
+
+    /* ── Left Panel ── */
+    .panel-left {
+      border-right: 1px solid var(--border);
+      padding: 28px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      overflow-y: auto;
+    }
+
+    .section-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+    }
+
+    .field-group { display: flex; flex-direction: column; gap: 8px; }
+
+    input, textarea {
+      width: 100%;
+      background: var(--input-bg);
+      border: 1px solid var(--border-bright);
+      border-radius: var(--radius);
+      color: var(--text);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      padding: 10px 14px;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+      resize: none;
+    }
+
+    input::placeholder, textarea::placeholder {
+      color: var(--text-muted);
+    }
+
+    input:focus, textarea:focus {
+      border-color: var(--green-dim);
+      box-shadow: 0 0 0 3px var(--green-glow);
+    }
+
+    textarea { height: 72px; }
+
+    /* ── Divider ── */
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 2px 0;
+    }
+
+    /* ── API Section ── */
+    .api-section {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .api-section-title {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    /* ── Buttons ── */
+    button {
+      width: 100%;
+      padding: 11px 20px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border-bright);
+      background: var(--surface);
+      color: var(--text-dim);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.15s;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    button:hover {
+      border-color: var(--green-dim);
+      color: var(--green);
+      background: var(--green-glow);
+    }
+
+    button:active {
+      transform: scale(0.99);
+    }
+
+    button.loading {
+      opacity: 0.6;
+      cursor: not-allowed;
+      pointer-events: none;
+    }
+
+    .btn-icon {
+      font-size: 14px;
+      opacity: 0.7;
+    }
+
+    .btn-method {
+      color: var(--green);
+      font-weight: 600;
+    }
+
+    .btn-label {
+      color: var(--text-dim);
+      font-size: 11px;
+    }
+
+    /* ── Right Panel ── */
+    .panel-right {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .response-header {
+      padding: 16px 24px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .response-title {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .response-meta {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    #resp-status {
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 11px;
+    }
+
+    .status-ok { color: var(--green); background: var(--green-glow); border: 1px solid var(--green-dim); }
+    .status-err { color: #ff6b6b; background: rgba(255,107,107,0.1); border: 1px solid rgba(255,107,107,0.3); }
+
+    .response-body {
+      flex: 1;
+      position: relative;
+    }
+
+    #response-output {
+      width: 100%;
+      height: 100%;
+      min-height: calc(100vh - 130px);
+      background: transparent;
+      border: none;
+      color: var(--green);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      line-height: 1.7;
+      padding: 24px;
+      outline: none;
+      resize: none;
+      overflow-y: auto;
+    }
+
+    .placeholder-text {
+      position: absolute;
+      top: 24px; left: 24px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      color: var(--text-muted);
+      pointer-events: none;
+      line-height: 1.7;
+    }
+
+    /* ── Spinner ── */
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .spinner {
+      width: 14px; height: 14px;
+      border: 2px solid var(--border-bright);
+      border-top-color: var(--green);
+      border-radius: 50%;
+      animation: spin 0.6s linear infinite;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    /* ── Notification toast ── */
+    #toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: var(--surface);
+      border: 1px solid var(--border-bright);
+      border-radius: var(--radius);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      color: var(--text);
+      padding: 10px 16px;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: all 0.25s ease;
+      pointer-events: none;
+      z-index: 999;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    #toast.success { border-color: var(--green-dim); color: var(--green); }
+    #toast.error { border-color: rgba(255,107,107,0.4); color: #ff6b6b; }
+
+    /* ── Responsive ── */
+    @media (max-width: 768px) {
+      .workspace { grid-template-columns: 1fr; }
+      #response-output { min-height: 300px; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">
+      <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+        <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/>
+        <path d="M12 0C5.373 0 0 5.373 0 12c0 2.126.555 4.124 1.528 5.859L.057 23.945l6.248-1.638A11.943 11.943 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 21.818a9.836 9.836 0 01-5.017-1.371l-.36-.214-3.727.977.996-3.634-.235-.374A9.818 9.818 0 012.182 12C2.182 6.57 6.57 2.182 12 2.182c5.43 0 9.818 4.388 9.818 9.818 0 5.43-4.388 9.818-9.818 9.818z"/>
+      </svg>
+    </div>
+    <span class="logo-text">GREEN<span>-API</span> Demo</span>
+  </div>
+  <div class="status-pill" id="conn-status">● не подключён</div>
+</header>
+
+<div class="workspace">
+  <!-- ── Left ── -->
+  <div class="panel-left">
+
+    <!-- Credentials -->
+    <div>
+      <div class="section-label">Параметры подключения</div>
+      <div class="field-group">
+        <input id="idInstance" type="text" placeholder="idInstance" autocomplete="off" spellcheck="false"/>
+        <input id="apiToken"   type="text" placeholder="ApiTokenInstance" autocomplete="off" spellcheck="false"/>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- Account Methods -->
+    <div class="api-section">
+      <div class="api-section-title">Account</div>
+      <button onclick="callGetSettings()">
+        <span class="btn-icon">⚙</span>
+        <div>
+          <div class="btn-method">getSettings</div>
+          <div class="btn-label">Получить настройки инстанса</div>
+        </div>
+      </button>
+      <button onclick="callGetStateInstance()">
+        <span class="btn-icon">◉</span>
+        <div>
+          <div class="btn-method">getStateInstance</div>
+          <div class="btn-label">Получить статус инстанса</div>
+        </div>
+      </button>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- sendMessage -->
+    <div class="api-section">
+      <div class="api-section-title">Отправка сообщения</div>
+      <div class="field-group">
+        <input id="msg-phone" type="text" placeholder="Номер: 77771234567" autocomplete="off"/>
+        <textarea id="msg-text" placeholder="Текст сообщения...">Hello World!</textarea>
+      </div>
+      <button onclick="callSendMessage()">
+        <span class="btn-icon">✉</span>
+        <div>
+          <div class="btn-method">sendMessage</div>
+          <div class="btn-label">Отправить текстовое сообщение</div>
+        </div>
+      </button>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- sendFileByUrl -->
+    <div class="api-section">
+      <div class="api-section-title">Отправка файла</div>
+      <div class="field-group">
+        <input id="file-phone" type="text" placeholder="Номер: 77771234567" autocomplete="off"/>
+        <input id="file-url"   type="text" placeholder="URL файла" autocomplete="off"
+               value="https://avatars.mds.yandex.net/get-pdb/477388/77f64197-87d2-42cf-9305-14f49c65f1da/s375"/>
+        <input id="file-name"  type="text" placeholder="Имя файла" autocomplete="off"
+               value="horse.png"/>
+        <input id="file-caption" type="text" placeholder="Подпись (опционально)" autocomplete="off"/>
+      </div>
+      <button onclick="callSendFileByUrl()">
+        <span class="btn-icon">↑</span>
+        <div>
+          <div class="btn-method">sendFileByUrl</div>
+          <div class="btn-label">Отправить файл по URL</div>
+        </div>
+      </button>
+    </div>
+
+  </div>
+
+  <!-- ── Right ── -->
+  <div class="panel-right">
+    <div class="response-header">
+      <span class="response-title">Ответ</span>
+      <div class="response-meta">
+        <span id="resp-method"></span>
+        <span id="resp-status"></span>
+        <span id="resp-time"></span>
+      </div>
+    </div>
+    <div class="response-body">
+      <div class="placeholder-text" id="placeholder">
+        // Нажмите любую кнопку<br>
+        // чтобы вызвать метод GREEN-API
+      </div>
+      <textarea id="response-output" readonly spellcheck="false"></textarea>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+  const BASE_URL = 'https://api.green-api.com';
+
+  function getCreds() {
+    const id    = document.getElementById('idInstance').value.trim();
+    const token = document.getElementById('apiToken').value.trim();
+    if (!id || !token) {
+      showToast('Введите idInstance и ApiTokenInstance', 'error');
+      return null;
+    }
+    return { id, token };
+  }
+
+  function formatPhone(raw) {
+    // strip non-digits, append @c.us
+    return raw.replace(/\D/g, '') + '@c.us';
+  }
+
+  function setLoading(btn, on) {
+    if (on) {
+      btn.classList.add('loading');
+      const spinner = document.createElement('span');
+      spinner.className = 'spinner';
+      spinner.id = 'btn-spinner';
+      btn.prepend(spinner);
+    } else {
+      btn.classList.remove('loading');
+      const s = btn.querySelector('#btn-spinner');
+      if (s) s.remove();
+    }
+  }
+
+  function showResponse(method, status, data) {
+    const out = document.getElementById('response-output');
+    const ph  = document.getElementById('placeholder');
+    const sm  = document.getElementById('resp-method');
+    const ss  = document.getElementById('resp-status');
+
+    const pretty = JSON.stringify(data, null, 2);
+    out.value = pretty;
+    ph.style.display = 'none';
+
+    sm.textContent = method;
+    ss.textContent = status;
+    ss.className   = status.toString().startsWith('2') ? 'status-ok' : 'status-err';
+  }
+
+  function showToast(msg, type = 'info') {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className   = 'show ' + type;
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => { t.className = ''; }, 3000);
+  }
+
+  async function request(method, url, body = null) {
+    const opts = {
+      method,
+      headers: { 'Content-Type': 'application/json' }
+    };
+    if (body) opts.body = JSON.stringify(body);
+
+    const t0  = Date.now();
+    const res = await fetch(url, opts);
+    const ms  = Date.now() - t0;
+    const json = await res.json().catch(() => ({}));
+
+    document.getElementById('resp-time').textContent = ms + 'ms';
+    return { status: res.status, json };
+  }
+
+  // ── getSettings ──
+  async function callGetSettings() {
+    const c = getCreds(); if (!c) return;
+    const btn = event.currentTarget;
+    setLoading(btn, true);
+    try {
+      const url = `${BASE_URL}/waInstance${c.id}/getSettings/${c.token}`;
+      const { status, json } = await request('GET', url);
+      showResponse('getSettings', status, json);
+      showToast('getSettings выполнен', status < 300 ? 'success' : 'error');
+      updateConnStatus(json);
+    } catch(e) {
+      showResponse('getSettings', 'ERR', { error: e.message });
+      showToast(e.message, 'error');
+    } finally {
+      setLoading(btn, false);
+    }
+  }
+
+  // ── getStateInstance ──
+  async function callGetStateInstance() {
+    const c = getCreds(); if (!c) return;
+    const btn = event.currentTarget;
+    setLoading(btn, true);
+    try {
+      const url = `${BASE_URL}/waInstance${c.id}/getStateInstance/${c.token}`;
+      const { status, json } = await request('GET', url);
+      showResponse('getStateInstance', status, json);
+      showToast('getStateInstance выполнен', status < 300 ? 'success' : 'error');
+    } catch(e) {
+      showResponse('getStateInstance', 'ERR', { error: e.message });
+      showToast(e.message, 'error');
+    } finally {
+      setLoading(btn, false);
+    }
+  }
+
+  // ── sendMessage ──
+  async function callSendMessage() {
+    const c = getCreds(); if (!c) return;
+    const phone = document.getElementById('msg-phone').value.trim();
+    const text  = document.getElementById('msg-text').value.trim();
+    if (!phone || !text) { showToast('Заполните номер и текст', 'error'); return; }
+    const btn = event.currentTarget;
+    setLoading(btn, true);
+    try {
+      const url  = `${BASE_URL}/waInstance${c.id}/sendMessage/${c.token}`;
+      const body = { chatId: formatPhone(phone), message: text };
+      const { status, json } = await request('POST', url, body);
+      showResponse('sendMessage', status, json);
+      showToast(status < 300 ? 'Сообщение отправлено ✓' : 'Ошибка отправки', status < 300 ? 'success' : 'error');
+    } catch(e) {
+      showResponse('sendMessage', 'ERR', { error: e.message });
+      showToast(e.message, 'error');
+    } finally {
+      setLoading(btn, false);
+    }
+  }
+
+  // ── sendFileByUrl ──
+  async function callSendFileByUrl() {
+    const c = getCreds(); if (!c) return;
+    const phone   = document.getElementById('file-phone').value.trim();
+    const url_    = document.getElementById('file-url').value.trim();
+    const name    = document.getElementById('file-name').value.trim();
+    const caption = document.getElementById('file-caption').value.trim();
+    if (!phone || !url_ || !name) { showToast('Заполните номер, URL и имя файла', 'error'); return; }
+    const btn = event.currentTarget;
+    setLoading(btn, true);
+    try {
+      const url  = `${BASE_URL}/waInstance${c.id}/sendFileByUrl/${c.token}`;
+      const body = { chatId: formatPhone(phone), urlFile: url_, fileName: name };
+      if (caption) body.caption = caption;
+      const { status, json } = await request('POST', url, body);
+      showResponse('sendFileByUrl', status, json);
+      showToast(status < 300 ? 'Файл отправлен ✓' : 'Ошибка отправки', status < 300 ? 'success' : 'error');
+    } catch(e) {
+      showResponse('sendFileByUrl', 'ERR', { error: e.message });
+      showToast(e.message, 'error');
+    } finally {
+      setLoading(btn, false);
+    }
+  }
+
+  function updateConnStatus(json) {
+    const pill = document.getElementById('conn-status');
+    if (json && json.wid) {
+      pill.textContent = '● подключён · ' + json.wid;
+      pill.style.color = 'var(--green)';
+    }
+  }
+</script>
+</body>
+</html>
